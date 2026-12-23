@@ -12,6 +12,8 @@ const Contact = () => {
     message: '',
     permission: false
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState(null);
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -28,23 +30,62 @@ const Contact = () => {
       ...prev,
       [id]: type === 'checkbox' ? checked : value
     }));
+    if (submitStatus) setSubmitStatus(null);
   };
 
-  // Handle form submission logic
-  const handleSubmit = (e) => {
-    e.preventDefault(); // Prevents the painful page-refresh crash
+  // Handle form submission via FormSubmit
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
     if (!formData.permission) {
-      alert("Please accept the contact permission checkbox.");
+      setSubmitStatus({
+        type: 'error',
+        message: 'Please accept the contact permission checkbox before sending.'
+      });
       return;
     }
 
-    // Process your form payload safely here (e.g., Axios, EmailJS, Fetch API)
-    console.log("Form Data Submitted Successfully:", formData);
-    alert(`Thanks ${formData.firstName}! Message captured.`);
-    
-    // Optional Reset
-    setFormData({ firstName: '', lastName: '', email: '', message: '', permission: false });
+    setIsSubmitting(true);
+    setSubmitStatus(null);
+
+    const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+
+    try {
+      const response = await fetch('https://formsubmit.co/ajax/shubhamkumar5509@gmail.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          name: fullName,
+          email: formData.email,
+          message: formData.message,
+          _subject: `New Portfolio Inquiry from ${fullName}`,
+          _replyto: formData.email,
+          _template: 'table'
+        })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && (data.success === 'true' || data.success === true)) {
+        setSubmitStatus({
+          type: 'success',
+          message: `Thanks ${formData.firstName}! Your message has been sent.`
+        });
+        setFormData({ firstName: '', lastName: '', email: '', message: '', permission: false });
+      } else {
+        throw new Error(data.message || 'Submission failed');
+      }
+    } catch {
+      setSubmitStatus({
+        type: 'error',
+        message: 'Could not send right now. Please email shubhamkumar5509@gmail.com directly.'
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -149,25 +190,44 @@ const Contact = () => {
               </div>
 
               {/* Right text & button */}
-              <div className="flex-1 flex flex-col gap-8 text-xs text-white/70 font-medium">
+              <div className="flex-1 flex flex-col gap-8 text-xs text-white/80 font-medium">
                 <p className="leading-relaxed max-w-[400px]">
-                  This site is protected by reCAPTCHA and the Google <a href="#" className="underline hover:text-white transition-colors">Privacy Policy</a> and <a href="#" className="underline hover:text-white transition-colors">Terms of Service</a> apply.
+                  Messages sent here go straight to my inbox. Prefer direct contact? Reach out via email or phone below.
                 </p>
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-6">
-                  <p className="max-w-[250px] leading-relaxed">
-                    For information on how to unsubscribe, please review our <a href="#" className="underline hover:text-white transition-colors">privacy policy</a>.
-                  </p>
+                  <div className="flex flex-col gap-1 leading-relaxed">
+                    <a href="mailto:shubhamkumar5509@gmail.com" className="underline hover:text-white transition-colors">
+                      shubhamkumar5509@gmail.com
+                    </a>
+                    <a href="tel:+919336686916" className="underline hover:text-white transition-colors">
+                      +91 9336686916
+                    </a>
+                  </div>
                   
                   <button 
                     type="submit" 
-                    className="px-8 py-3 rounded-full border border-white/40 text-white font-bold flex items-center justify-center gap-3 hover:bg-white hover:text-[#ff2a2a] transition-all duration-300 group whitespace-nowrap self-start sm:self-auto"
+                    disabled={isSubmitting}
+                    className="px-8 py-3 rounded-full border border-white/40 text-white font-bold flex items-center justify-center gap-3 hover:bg-white hover:text-[#ff2a2a] transition-all duration-300 group whitespace-nowrap self-start sm:self-auto disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    Send
+                    {isSubmitting ? 'Sending...' : 'Send'}
                     <svg className="w-5 h-5 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                     </svg>
                   </button>
                 </div>
+
+                {submitStatus && (
+                  <div
+                    role="status"
+                    className={`px-4 py-3 rounded-xl text-sm font-semibold ${
+                      submitStatus.type === 'success'
+                        ? 'bg-white text-gray-900'
+                        : 'bg-black/30 text-white border border-white/30'
+                    }`}
+                  >
+                    {submitStatus.message}
+                  </div>
+                )}
               </div>
             </div>
           </form>
