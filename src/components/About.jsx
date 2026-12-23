@@ -1,4 +1,4 @@
-import stackImage from '../assets/about/image.png';
+import profileImage from '../assets/about/profile.jpg';
 import reactImage from '../assets/about/react.png';
 import nodeImage from '../assets/about/node.png';
 import mongoImage from '../assets/about/mongodb.png';
@@ -26,9 +26,9 @@ const About = () => {
               {/* Image Container */}
               <div className="w-full aspect-[3/4] overflow-hidden rounded-xl bg-gray-800 border-2 border-transparent">
                 <img 
-                  src={stackImage} 
-                  alt="Profile" 
-                  className="w-full h-full object-cover"
+                  src={profileImage} 
+                  alt="Shubham Kumar" 
+                  className="w-full h-full object-cover object-top"
                 />
               </div>
             </div>
